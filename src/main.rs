@@ -1,85 +1,151 @@
-//! SigmaOS-wallpaper — wallpaper CLI.
-//!
-//! Usage:
-//!   omarchy-wallpaper list
-//!   omarchy-wallpaper outputs
-//!   omarchy-wallpaper set <id> [output]
-//!   omarchy-wallpaper current [output]
-//!   omarchy-wallpaper cycle [output]
-//!   omarchy-wallpaper random [output]
-//!   omarchy-wallpaper theme [output]   (suggested theme)
+//! SigmaOS-wallpaper — SigmaOS wallpaper registry CLI
+#![forbid(unsafe_code)]
+//! Backed by `sigmaos_wallpaper::OmarchyWallpaper`.
+//! State persists via `save_to`/`load_from` at `$XDG_STATE_HOME/sigmaos/wallpaper.json`.
 
-use sigmaos_wallpaper::{OmarchyWallpaper, Rgb, Wallpaper};
+use sigmaos_wallpaper::{OmarchyWallpaper, Wallpaper};
+use std::env;
+use std::path::PathBuf;
 use std::process::exit;
 
-fn seed() -> OmarchyWallpaper {
-    let mut m = OmarchyWallpaper::new();
-    m.add_output("eDP-1");
-    m.add_output("HDMI-A-1");
-    let mut defs = vec![
-        ("catppuccin", "Catppuccin Mocha", "/usr/share/backgrounds/catppuccin.png", vec![(30,30,46)], Some("catppuccin-mocha")),
-        ("tokyo-night", "Tokyo Night", "/usr/share/backgrounds/tokyo-night.png", vec![(26,27,38)], Some("tokyo-night")),
-        ("nord", "Nord", "/usr/share/backgrounds/nord.png", vec![(46,52,64)], None),
-        ("gruvbox", "Gruvbox Dark", "/usr/share/backgrounds/gruvbox.png", vec![(40,40,40)], Some("gruvbox-dark")),
-        ("latte", "Catppuccin Latte", "/usr/share/backgrounds/latte.png", vec![(239,241,245)], Some("catppuccin-latte")),
-    ];
-    for (id, name, path, dom, hint) in defs.drain(..) {
-        let mut w = Wallpaper::new(id, name, path);
-        w.width = 1920; w.height = 1080;
-        w.dominant = dom.iter().map(|&(r,g,b)| Rgb{r,g,b}).collect();
-        w.theme_hint = hint.map(|s| s.to_string());
-        let _ = m.register(w);
+fn state_file() -> PathBuf {
+    let base = env::var_os("XDG_STATE_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            let mut p = env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/tmp"));
+            p.push(".local/state");
+            p
+        });
+    base.join("sigmaos/wallpaper.json")
+}
+
+fn load() -> OmarchyWallpaper {
+    let path = state_file();
+    if path.exists() {
+        if let Ok(w) = OmarchyWallpaper::load_from(&path) {
+            return w;
+        }
     }
-    m
+    OmarchyWallpaper::new()
+}
+
+fn save(w: &OmarchyWallpaper) -> Result<(), String> {
+    w.save_to(&state_file())
 }
 
 fn usage() -> ! {
-    eprintln!("usage: omarchy-wallpaper <list|outputs|set|current|cycle|random|theme> [args]");
+    eprintln!("usage: sigmaos-wallpaper <command> [args]");
+    eprintln!("commands:");
+    eprintln!("  add <id> <name> <path>");
+    eprintln!("  list");
+    eprintln!("  get <id>");
+    eprintln!("  output <name>               register an output");
+    eprintln!("  set [output] <id>           set wallpaper (no output = random)");
+    eprintln!("  current <output>");
+    eprintln!("  cycle <output>");
+    eprintln!("  random <output>");
+    eprintln!("  hint <output>               theme hint for current wallpaper");
     exit(2);
 }
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.is_empty() { usage(); }
-    let state = OmarchyWallpaper::state_path();
-    let mut m = OmarchyWallpaper::load_from(&state).unwrap_or_else(|_| seed());
-    let cmd = args[0].as_str();
-    let rest = &args[1..];
-    let out = rest.get(0).map(|s| s.as_str()).unwrap_or("eDP-1");
-
-    let result: Result<(), String> = (|| -> Result<(), String> { match cmd {
-        "list" => {
-            for w in m.wallpapers() {
-                println!("{:<12} {:<20} {:<6} {}", w.id, w.name, w.suggested_variant(), w.path);
+    let args: Vec<String> = env::args().skip(1).collect();
+    if args.is_empty() {
+        usage();
+    }
+    let mut wp = load();
+    let result: Result<(), String> = (|| {
+        match args[0].as_str() {
+            "add" => {
+                if args.len() != 4 {
+                    return Err("usage: sigmaos-wallpaper add <id> <name> <path>".into());
+                }
+                wp.register(Wallpaper::new(&args[1], &args[2], &args[3])).map_err(|e| e.to_string())?;
+                save(&wp)?;
+                println!("added wallpaper '{}'", args[1]);
             }
-            Ok(())
-        }
-        "outputs" => {
-            for o in ["eDP-1", "HDMI-A-1"] { println!("{}", m.status_line(o)); }
-            Ok(())
-        }
-        "set" => {
-            let id = rest.first().map(|s| s.as_str()).unwrap_or_else(|| usage());
-            let output = rest.get(1).map(|s| s.as_str());
-            m.set(output, id).map(|_| println!("set {} -> {}", output.unwrap_or("all"), id))
-                .map_err(|e| e.to_string())
-        }
-        "current" => { println!("{}", m.status_line(out)); Ok(()) }
-        "cycle" => m.cycle(out).map(|id| println!("cycled {} -> {}", out, id)).map_err(|e| e.to_string()),
-        "random" => m.random(out).map(|id| println!("random {} -> {}", out, id)).map_err(|e| e.to_string()),
-        "theme" => {
-            match m.theme_hint(out) {
-                Some(t) => { println!("{t}"); Ok(()) }
-                None => Err(format!("no wallpaper on {out}")),
+            "list" => {
+                for w in wp.wallpapers() {
+                    println!("{} — {} ({})", w.id, w.name, w.path);
+                }
+                println!("count: {}", wp.count());
             }
+            "get" => {
+                if args.len() != 2 {
+                    return Err("usage: sigmaos-wallpaper get <id>".into());
+                }
+                match wp.get(&args[1]) {
+                    Some(w) => println!("id: {}\nname: {}\npath: {}\nvariant: {}", w.id, w.name, w.path, w.suggested_variant()),
+                    None => return Err(format!("wallpaper '{}' not found", args[1])),
+                }
+            }
+            "output" => {
+                if args.len() != 2 {
+                    return Err("usage: sigmaos-wallpaper output <name>".into());
+                }
+                wp.add_output(&args[1]);
+                save(&wp)?;
+                println!("registered output '{}'", args[1]);
+            }
+            "set" => {
+                // set [output] <id>  — if 2 args, treat first as id with random output
+                let (output, id) = if args.len() == 3 {
+                    (Some(args[1].as_str()), args[2].as_str())
+                } else if args.len() == 2 {
+                    (None, args[1].as_str())
+                } else {
+                    return Err("usage: sigmaos-wallpaper set [output] <id>".into());
+                };
+                wp.set(output, id).map_err(|e| e.to_string())?;
+                save(&wp)?;
+                println!("set -> {}", id);
+            }
+            "current" => {
+                if args.len() != 2 {
+                    return Err("usage: sigmaos-wallpaper current <output>".into());
+                }
+                match wp.current(&args[1]) {
+                    Some(w) => println!("{}", w.id),
+                    None => println!("(none)"),
+                }
+            }
+            "cycle" => {
+                if args.len() != 2 {
+                    return Err("usage: sigmaos-wallpaper cycle <output>".into());
+                }
+                let pick = wp.cycle(&args[1]).map_err(|e| e.to_string())?;
+                save(&wp)?;
+                println!("cycled -> {}", pick);
+            }
+            "random" => {
+                if args.len() != 2 {
+                    return Err("usage: sigmaos-wallpaper random <output>".into());
+                }
+                let pick = wp.random(&args[1]).map_err(|e| e.to_string())?;
+                save(&wp)?;
+                println!("random -> {}", pick);
+            }
+            "hint" => {
+                if args.len() != 2 {
+                    return Err("usage: sigmaos-wallpaper hint <output>".into());
+                }
+                match wp.theme_hint(&args[1]) {
+                    Some(h) => println!("{h}"),
+                    None => println!("(none)"),
+                }
+            }
+            other => return Err(format!("unknown command: {other}")),
         }
-        _ => usage(),
-    } })();
-
+        Ok(())
+    })();
     match result {
-        Ok(()) => {
-            if let Err(e) = m.save_to(&state) { eprintln!("omarchy-wallpaper: warn: save: {e}"); }
+        Ok(()) => {}
+        Err(e) => {
+            eprintln!("sigmaos-wallpaper: {e}");
+            if e.starts_with("unknown command") {
+                usage();
+            }
+            exit(1);
         }
-        Err(e) => { eprintln!("omarchy-wallpaper: {e}"); exit(1); }
     }
 }
