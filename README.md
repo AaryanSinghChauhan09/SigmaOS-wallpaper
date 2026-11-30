@@ -17,18 +17,7 @@ Part of the SigmaOS multi-repository component ecosystem.
 
 ## Commands
 
-```sh
-usage: sigmaos-wallpaper <command> [args]
-commands:
-  add <id> <name> <path>
-  list
-  get <id>
-  output <name>               register an output
-  set [output] <id>           set wallpaper (no output = random)
-  current <output>
-  cycle <output>
-  random <output>
-  hint <output>               theme hint for current wallpaper
-```
+`sigmaos-wallpaper` — Wallpaper manager.
 
-Run `sigmaos-wallpaper --help` (or with no arguments) for usage.
+- `set/list/next/random/outputs`
+- State persists under `$XDG_STATE_HOME/sigmaos/` or `$XDG_CONFIG_HOME/sigmaos/`.
