@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS-wallpaper — wallpaper manager with theme coupling.
 //!
 //! Registry of wallpapers (image path + extracted dominant colors), set/
