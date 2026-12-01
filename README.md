@@ -1,6 +1,6 @@
 # SigmaOS-wallpaper
 
-Wallpaper setter for SigmaOS inspired by Omarchy Linux
+Wallpaper setter for SigmaOS inspired by SigmaOS Linux
 
 - **Category:** Desktop/UI
 - **Engine:** wallpaper

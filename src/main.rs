@@ -1,9 +1,9 @@
 //! SigmaOS-wallpaper — SigmaOS wallpaper registry CLI
 #![forbid(unsafe_code)]
-//! Backed by `sigmaos_wallpaper::OmarchyWallpaper`.
+//! Backed by `sigmaos_wallpaper::SigmaOSWallpaper`.
 //! State persists via `save_to`/`load_from` at `$XDG_STATE_HOME/sigmaos/wallpaper.json`.
 
-use sigmaos_wallpaper::{OmarchyWallpaper, Wallpaper};
+use sigmaos_wallpaper::{SigmaOSWallpaper, Wallpaper};
 use std::env;
 use std::path::PathBuf;
 use std::process::exit;
@@ -19,17 +19,17 @@ fn state_file() -> PathBuf {
     base.join("sigmaos/wallpaper.json")
 }
 
-fn load() -> OmarchyWallpaper {
+fn load() -> SigmaOSWallpaper {
     let path = state_file();
     if path.exists() {
-        if let Ok(w) = OmarchyWallpaper::load_from(&path) {
+        if let Ok(w) = SigmaOSWallpaper::load_from(&path) {
             return w;
         }
     }
-    OmarchyWallpaper::new()
+    SigmaOSWallpaper::new()
 }
 
-fn save(w: &OmarchyWallpaper) -> Result<(), String> {
+fn save(w: &SigmaOSWallpaper) -> Result<(), String> {
     w.save_to(&state_file())
 }
 

@@ -27,7 +27,7 @@ pub struct Wallpaper {
     pub dominant: Vec<Rgb>,         // extracted palette (avg/muted/etc)
     pub width: u32,
     pub height: u32,
-    pub theme_hint: Option<String>, // suggested omarchy-theme name
+    pub theme_hint: Option<String>, // suggested sigmaos-theme name
 }
 
 impl Wallpaper {
@@ -72,13 +72,13 @@ pub struct Output {
     pub wallpaper: Option<String>,  // wallpaper id
 }
 
-pub struct OmarchyWallpaper {
+pub struct SigmaOSWallpaper {
     wallpapers: BTreeMap<String, Wallpaper>,
     outputs: BTreeMap<String, Output>,
     random_seed: u64,
 }
 
-impl OmarchyWallpaper {
+impl SigmaOSWallpaper {
     pub fn new() -> Self {
         Self { wallpapers: BTreeMap::new(), outputs: BTreeMap::new(), random_seed: 0x9e3779b9 }
     }
@@ -195,7 +195,7 @@ impl OmarchyWallpaper {
     }
 }
 
-impl Default for OmarchyWallpaper {
+impl Default for SigmaOSWallpaper {
     fn default() -> Self { Self::new() }
 }
 
@@ -203,8 +203,8 @@ impl Default for OmarchyWallpaper {
 mod tests {
     use super::*;
 
-    fn mgr() -> OmarchyWallpaper {
-        let mut m = OmarchyWallpaper::new();
+    fn mgr() -> SigmaOSWallpaper {
+        let mut m = SigmaOSWallpaper::new();
         m.add_output("eDP-1"); m.add_output("HDMI-A-1");
         let mut w1 = Wallpaper::new("catppuccin", "Catppuccin", "/usr/share/wallpapers/catppuccin.png");
         w1.dominant = vec![Rgb { r: 30, g: 30, b: 46 }];
@@ -266,7 +266,7 @@ mod tests {
 
     #[test]
     fn errors_and_status() {
-        let mut m = OmarchyWallpaper::new();
+        let mut m = SigmaOSWallpaper::new();
         assert!(m.set(Some("eDP-1"), "x").is_err()); // no such wallpaper
         assert!(m.cycle("eDP-1").is_err());           // empty registry
         let mut m2 = mgr();
