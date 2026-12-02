@@ -12,7 +12,9 @@ fn state_file() -> PathBuf {
     let base = env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
-            let mut p = env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/tmp"));
+            let mut p = env::var_os("HOME")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from("/tmp"));
             p.push(".local/state");
             p
         });
@@ -60,7 +62,8 @@ fn main() {
                 if args.len() != 4 {
                     return Err("usage: sigmaos-wallpaper add <id> <name> <path>".into());
                 }
-                wp.register(Wallpaper::new(&args[1], &args[2], &args[3])).map_err(|e| e.to_string())?;
+                wp.register(Wallpaper::new(&args[1], &args[2], &args[3]))
+                    .map_err(|e| e.to_string())?;
                 save(&wp)?;
                 println!("added wallpaper '{}'", args[1]);
             }
@@ -75,7 +78,13 @@ fn main() {
                     return Err("usage: sigmaos-wallpaper get <id>".into());
                 }
                 match wp.get(&args[1]) {
-                    Some(w) => println!("id: {}\nname: {}\npath: {}\nvariant: {}", w.id, w.name, w.path, w.suggested_variant()),
+                    Some(w) => println!(
+                        "id: {}\nname: {}\npath: {}\nvariant: {}",
+                        w.id,
+                        w.name,
+                        w.path,
+                        w.suggested_variant()
+                    ),
                     None => return Err(format!("wallpaper '{}' not found", args[1])),
                 }
             }

@@ -9,22 +9,37 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct Rgb { pub r: u8, pub g: u8, pub b: u8 }
+pub struct Rgb {
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+}
 impl Rgb {
-    pub fn hex(self) -> String { format!("#{:02x}{:02x}{:02x}", self.r, self.g, self.b) }
+    pub fn hex(self) -> String {
+        format!("#{:02x}{:02x}{:02x}", self.r, self.g, self.b)
+    }
     pub fn luminance(self) -> f32 {
-        let f = |c: u8| { let c = c as f32 / 255.0; if c <= 0.03928 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) } };
+        let f = |c: u8| {
+            let c = c as f32 / 255.0;
+            if c <= 0.03928 {
+                c / 12.92
+            } else {
+                ((c + 0.055) / 1.055).powf(2.4)
+            }
+        };
         0.2126 * f(self.r) + 0.7152 * f(self.g) + 0.0722 * f(self.b)
     }
-    pub fn is_light(self) -> bool { self.luminance() > 0.5 }
+    pub fn is_light(self) -> bool {
+        self.luminance() > 0.5
+    }
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Wallpaper {
     pub id: String,
     pub name: String,
-    pub path: String,               // image file path or resource URI
-    pub dominant: Vec<Rgb>,         // extracted palette (avg/muted/etc)
+    pub path: String,       // image file path or resource URI
+    pub dominant: Vec<Rgb>, // extracted palette (avg/muted/etc)
     pub width: u32,
     pub height: u32,
     pub theme_hint: Option<String>, // suggested sigmaos-theme name
@@ -33,15 +48,26 @@ pub struct Wallpaper {
 impl Wallpaper {
     pub fn new(id: impl Into<String>, name: impl Into<String>, path: impl Into<String>) -> Self {
         Self {
-            id: id.into(), name: name.into(), path: path.into(),
-            dominant: Vec::new(), width: 0, height: 0, theme_hint: None,
+            id: id.into(),
+            name: name.into(),
+            path: path.into(),
+            dominant: Vec::new(),
+            width: 0,
+            height: 0,
+            theme_hint: None,
         }
     }
     /// Guess dark/light variant from dominant colors.
     pub fn suggested_variant(&self) -> &'static str {
         if let Some(c) = self.dominant.first() {
-            if c.is_light() { "light" } else { "dark" }
-        } else { "dark" }
+            if c.is_light() {
+                "light"
+            } else {
+                "dark"
+            }
+        } else {
+            "dark"
+        }
     }
 }
 
@@ -68,8 +94,8 @@ impl std::error::Error for WallpaperError {}
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Output {
-    pub name: String,               // "eDP-1", "HDMI-A-1"
-    pub wallpaper: Option<String>,  // wallpaper id
+    pub name: String,              // "eDP-1", "HDMI-A-1"
+    pub wallpaper: Option<String>, // wallpaper id
 }
 
 pub struct SigmaOSWallpaper {
@@ -80,57 +106,94 @@ pub struct SigmaOSWallpaper {
 
 impl SigmaOSWallpaper {
     pub fn new() -> Self {
-        Self { wallpapers: BTreeMap::new(), outputs: BTreeMap::new(), random_seed: 0x9e3779b9 }
+        Self {
+            wallpapers: BTreeMap::new(),
+            outputs: BTreeMap::new(),
+            random_seed: 0x9e3779b9,
+        }
     }
 
     pub fn register(&mut self, w: Wallpaper) -> Result<(), WallpaperError> {
-        if w.id.trim().is_empty() { return Err(WallpaperError::EmptyId); }
-        if w.path.trim().is_empty() { return Err(WallpaperError::EmptyPath); }
-        if self.wallpapers.contains_key(&w.id) { return Err(WallpaperError::Duplicate(w.id)); }
+        if w.id.trim().is_empty() {
+            return Err(WallpaperError::EmptyId);
+        }
+        if w.path.trim().is_empty() {
+            return Err(WallpaperError::EmptyPath);
+        }
+        if self.wallpapers.contains_key(&w.id) {
+            return Err(WallpaperError::Duplicate(w.id));
+        }
         self.wallpapers.insert(w.id.clone(), w);
         Ok(())
     }
 
-    pub fn get(&self, id: &str) -> Option<&Wallpaper> { self.wallpapers.get(id) }
-    pub fn wallpapers(&self) -> impl Iterator<Item = &Wallpaper> { self.wallpapers.values() }
-    pub fn count(&self) -> usize { self.wallpapers.len() }
+    pub fn get(&self, id: &str) -> Option<&Wallpaper> {
+        self.wallpapers.get(id)
+    }
+    pub fn wallpapers(&self) -> impl Iterator<Item = &Wallpaper> {
+        self.wallpapers.values()
+    }
+    pub fn count(&self) -> usize {
+        self.wallpapers.len()
+    }
 
     pub fn add_output(&mut self, name: impl Into<String>) {
         let n = name.into();
-        self.outputs.entry(n.clone()).or_insert(Output { name: n, wallpaper: None });
+        self.outputs.entry(n.clone()).or_insert(Output {
+            name: n,
+            wallpaper: None,
+        });
     }
 
     /// Set wallpaper on an output (or all outputs if name is None).
     pub fn set(&mut self, output: Option<&str>, id: &str) -> Result<(), WallpaperError> {
-        if !self.wallpapers.contains_key(id) { return Err(WallpaperError::NoSuchWallpaper(id.into())); }
+        if !self.wallpapers.contains_key(id) {
+            return Err(WallpaperError::NoSuchWallpaper(id.into()));
+        }
         match output {
             Some(o) => {
-                let out = self.outputs.get_mut(o).ok_or_else(|| WallpaperError::NoSuchWallpaper(o.into()))?;
+                let out = self
+                    .outputs
+                    .get_mut(o)
+                    .ok_or_else(|| WallpaperError::NoSuchWallpaper(o.into()))?;
                 out.wallpaper = Some(id.into());
             }
             None => {
-                if self.outputs.is_empty() { self.add_output("eDP-1"); }
-                for out in self.outputs.values_mut() { out.wallpaper = Some(id.into()); }
+                if self.outputs.is_empty() {
+                    self.add_output("eDP-1");
+                }
+                for out in self.outputs.values_mut() {
+                    out.wallpaper = Some(id.into());
+                }
             }
         }
         Ok(())
     }
 
     pub fn current(&self, output: &str) -> Option<&Wallpaper> {
-        self.outputs.get(output)?.wallpaper.as_ref().and_then(|id| self.wallpapers.get(id))
+        self.outputs
+            .get(output)?
+            .wallpaper
+            .as_ref()
+            .and_then(|id| self.wallpapers.get(id))
     }
 
     /// Deterministic pseudo-random pick (xorshift) for `cycle`/`random`.
     fn next_rand(&mut self) -> u64 {
         let mut x = self.random_seed;
-        x ^= x << 13; x ^= x >> 7; x ^= x << 17;
-        self.random_seed = x; x
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        self.random_seed = x;
+        x
     }
 
     /// Cycle to next wallpaper (sorted id order) on an output.
     pub fn cycle(&mut self, output: &str) -> Result<String, WallpaperError> {
         let ids: Vec<String> = self.wallpapers.keys().cloned().collect();
-        if ids.is_empty() { return Err(WallpaperError::NoWallpaper); }
+        if ids.is_empty() {
+            return Err(WallpaperError::NoWallpaper);
+        }
         let cur = self.outputs.get(output).and_then(|o| o.wallpaper.clone());
         let next = match cur {
             None => ids[0].clone(),
@@ -146,7 +209,9 @@ impl SigmaOSWallpaper {
     /// Random wallpaper on an output.
     pub fn random(&mut self, output: &str) -> Result<String, WallpaperError> {
         let ids: Vec<String> = self.wallpapers.keys().cloned().collect();
-        if ids.is_empty() { return Err(WallpaperError::NoWallpaper); }
+        if ids.is_empty() {
+            return Err(WallpaperError::NoWallpaper);
+        }
         let idx = (self.next_rand() as usize) % ids.len();
         let pick = ids[idx].clone();
         self.set(Some(output), &pick)?;
@@ -156,33 +221,63 @@ impl SigmaOSWallpaper {
     /// Suggest the theme variant for the current wallpaper of an output.
     pub fn theme_hint(&self, output: &str) -> Option<String> {
         let w = self.current(output)?;
-        w.theme_hint.clone().or_else(|| Some(format!("auto-{}", w.suggested_variant())))
+        w.theme_hint
+            .clone()
+            .or_else(|| Some(format!("auto-{}", w.suggested_variant())))
     }
 
     /// Persist wallpaper registry + per-output assignments to JSON.
     pub fn save_to(&self, path: &std::path::Path) -> Result<(), String> {
         #[derive(serde::Serialize, serde::Deserialize)]
-        struct Disk { wallpapers: Vec<Wallpaper>, outputs: Vec<Output> }
-        let d = Disk { wallpapers: self.wallpapers.values().cloned().collect(),
-                       outputs: self.outputs.values().cloned().collect() };
+        struct Disk {
+            wallpapers: Vec<Wallpaper>,
+            outputs: Vec<Output>,
+        }
+        let d = Disk {
+            wallpapers: self.wallpapers.values().cloned().collect(),
+            outputs: self.outputs.values().cloned().collect(),
+        };
         let j = serde_json::to_string_pretty(&d).map_err(|e| e.to_string())?;
-        if let Some(p) = path.parent() { std::fs::create_dir_all(p).map_err(|e| e.to_string())?; }
-        std::fs::write(path, j).map_err(|e| e.to_string())
+        if let Some(p) = path.parent() {
+            std::fs::create_dir_all(p).map_err(|e| e.to_string())?;
+        }
+        // Atomic write via sibling temp file + rename; owner-only mode —
+        // wallpaper configuration must not be world-writable state.
+        let mut tmp = path.to_path_buf().into_os_string();
+        tmp.push(".tmp");
+        let tmp = std::path::PathBuf::from(tmp);
+        std::fs::write(&tmp, j).map_err(|e| e.to_string())?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600))
+                .map_err(|e| e.to_string())?;
+        }
+        std::fs::rename(&tmp, path).map_err(|e| e.to_string())
     }
 
     pub fn load_from(path: &std::path::Path) -> Result<Self, String> {
         #[derive(serde::Serialize, serde::Deserialize)]
-        struct Disk { wallpapers: Vec<Wallpaper>, outputs: Vec<Output> }
+        struct Disk {
+            wallpapers: Vec<Wallpaper>,
+            outputs: Vec<Output>,
+        }
         let txt = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
         let d: Disk = serde_json::from_str(&txt).map_err(|e| e.to_string())?;
         let mut m = Self::new();
-        for w in d.wallpapers { let _ = m.register(w); }
-        for o in d.outputs { m.outputs.insert(o.name.clone(), o); }
+        for w in d.wallpapers {
+            let _ = m.register(w);
+        }
+        for o in d.outputs {
+            m.outputs.insert(o.name.clone(), o);
+        }
         Ok(m)
     }
 
     pub fn state_path() -> std::path::PathBuf {
-        if let Ok(p) = std::env::var("SIGMAOS_WP_FILE") { return std::path::PathBuf::from(p); }
+        if let Ok(p) = std::env::var("SIGMAOS_WP_FILE") {
+            return std::path::PathBuf::from(p);
+        }
         let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".into());
         std::path::PathBuf::from(home).join(".local/share/sigmaos/wallpaper.json")
     }
@@ -196,7 +291,9 @@ impl SigmaOSWallpaper {
 }
 
 impl Default for SigmaOSWallpaper {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[cfg(test)]
@@ -205,16 +302,37 @@ mod tests {
 
     fn mgr() -> SigmaOSWallpaper {
         let mut m = SigmaOSWallpaper::new();
-        m.add_output("eDP-1"); m.add_output("HDMI-A-1");
-        let mut w1 = Wallpaper::new("catppuccin", "Catppuccin", "/usr/share/wallpapers/catppuccin.png");
-        w1.dominant = vec![Rgb { r: 30, g: 30, b: 46 }];
-        w1.width = 1920; w1.height = 1080; w1.theme_hint = Some("catppuccin-mocha".into());
+        m.add_output("eDP-1");
+        m.add_output("HDMI-A-1");
+        let mut w1 = Wallpaper::new(
+            "catppuccin",
+            "Catppuccin",
+            "/usr/share/wallpapers/catppuccin.png",
+        );
+        w1.dominant = vec![Rgb {
+            r: 30,
+            g: 30,
+            b: 46,
+        }];
+        w1.width = 1920;
+        w1.height = 1080;
+        w1.theme_hint = Some("catppuccin-mocha".into());
         let mut w2 = Wallpaper::new("nord", "Nord", "/usr/share/wallpapers/nord.png");
-        w2.dominant = vec![Rgb { r: 46, g: 52, b: 64 }];
+        w2.dominant = vec![Rgb {
+            r: 46,
+            g: 52,
+            b: 64,
+        }];
         let mut w3 = Wallpaper::new("latte", "Latte", "/usr/share/wallpapers/latte.png");
-        w3.dominant = vec![Rgb { r: 239, g: 241, b: 245 }];
+        w3.dominant = vec![Rgb {
+            r: 239,
+            g: 241,
+            b: 245,
+        }];
         w3.theme_hint = Some("catppuccin-latte".into());
-        for w in [w1, w2, w3] { m.register(w).unwrap(); }
+        for w in [w1, w2, w3] {
+            m.register(w).unwrap();
+        }
         m
     }
 
@@ -268,7 +386,7 @@ mod tests {
     fn errors_and_status() {
         let mut m = SigmaOSWallpaper::new();
         assert!(m.set(Some("eDP-1"), "x").is_err()); // no such wallpaper
-        assert!(m.cycle("eDP-1").is_err());           // empty registry
+        assert!(m.cycle("eDP-1").is_err()); // empty registry
         let mut m2 = mgr();
         assert!(m2.set(Some("eDP-1"), "nope").is_err());
         m2.set(Some("eDP-1"), "nord").unwrap();
