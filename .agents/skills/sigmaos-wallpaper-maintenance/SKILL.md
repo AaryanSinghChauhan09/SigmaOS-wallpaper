@@ -1,6 +1,6 @@
 ---
 name: sigmaos-wallpaper-maintenance
-description: Maintain SigmaOS-wallpaper (system): Wallpaper manager
+description: "Maintain SigmaOS-wallpaper (system): Wallpaper manager"
 ---
 
 # SigmaOS-wallpaper Maintenance & Parity Skill
