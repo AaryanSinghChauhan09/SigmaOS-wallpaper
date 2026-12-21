@@ -7,7 +7,7 @@ description = "Wallpaper manager"
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-wallpaper"]
 depends_on = ["SigmaOS-system"]
 
 [maturity]
