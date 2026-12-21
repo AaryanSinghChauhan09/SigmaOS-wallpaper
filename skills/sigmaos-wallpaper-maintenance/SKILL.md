@@ -19,18 +19,18 @@ Use this skill whenever modifying `SigmaOS-wallpaper` code, tests, manifests, or
 | **Category** | Utilities |
 | **Language** | rust |
 | **License** | GPL-3.0-or-later |
-| **Tier** | Not recorded |
+| **Tier** | Tier 2 |
 | **Provides** | "component" |
 | **Depends on** | "SigmaOS-system" |
 
 ## 2. Current Status
 
-- **Working State:** Not recorded
-- **Maturity:** Not recorded
-- **Test Evidence:** Not recorded
-- **Next Milestone:** Not recorded
-- **CI Workflows:** Not recorded
-- **Git State:** Not recorded
+- **Working State:** Implemented — see STATUS.md
+- **Maturity:** Implemented
+- **Test Evidence:** cargo test --offline: 5 lib + 1 integration pass; wallpaper manager (registry, per-output set/cycle/random, theme hints) with JSON persistence + working CLI
+- **Next Milestone:** swww/hyprpaper backend + image color extraction
+- **CI Workflows:** component-ci.yml, test.yml
+- **Git State:** `main` @ c534fe1; uncommitted changes present
 
 ## 3. Rules & Guidelines
 
