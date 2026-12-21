@@ -21,6 +21,20 @@ swww/hyprpaper backend + image color extraction
 
 cargo test --offline: 5 lib + 1 integration pass; wallpaper manager (registry, per-output set/cycle/random, theme hints) with JSON persistence + working CLI
 
+## Quick start
+
+```sh
+cargo build --release
+cargo run --release -- --help
+# or install: cargo install --path .
+```
+
+## What's next
+
+- Declared next milestone: swww/hyprpaper backend + image color extraction
+- Harden edge cases, extend differential tests against the reference behavior, and wire the component into the ISO image / dependent suites.
+- Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
+
 ## Build & Test
 
 ```sh
