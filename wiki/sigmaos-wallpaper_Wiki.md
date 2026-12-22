@@ -4,7 +4,7 @@ Wallpaper manager
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-wallpaper`
 - **Depends on:** SigmaOS-system
 - **Maturity:** Implemented
 - **Language:** rust
